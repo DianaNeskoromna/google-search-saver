@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@ionic/core/dist/ionic/ionic.esm.js"></script>
+  <script nomodule src="https://cdn.jsdelivr.net/npm/@ionic/core/dist/ionic/ionic.js"></script>
+  <link href="https://cdn.jsdelivr.net/npm/@ionic/core/css/ionic.bundle.css" rel="stylesheet"> 
+</head>
+<body>
+<ion-app>
+  <ion-header>
+    <ion-toolbar>
+      <ion-title>Google Search Saver</ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <ion-content class="ion-padding">
+
+    <ion-item>
+      <ion-input id="Input" label="Query" placeholder="Enter company name"></ion-input>
+      <ion-button id="Button" shape="round">Search</ion-button>
+      <ion-button id="Save" shape="round">Save</ion-button>
+    </ion-item>
+
+    <pre id="results" style="white-space: pre-wrap;"></pre>
+    <ion-note id="output" color="medium"></ion-note>
+
+  </ion-content>
+</ion-app>
+
+<script>
+const input    = document.getElementById('Input');
+const button   = document.getElementById('Button');
+const saveBtn  = document.getElementById('Save');
+const results  = document.getElementById('results');
+const output   = document.getElementById('output');
+
+const apiKey = "AIzaSyAB8CJT_xkzW66jdGA_m4xfvJWhGCu68wE"; // ⚠️ не публикуй в интернете!
+const cx     = "5529c2bc14d4a4437";
+
+let lastResults = [];  // сюда сохраняем результаты, чтобы потом можно было сохранить файл
+
+// --- Поиск ---
+button.addEventListener('click', async () => {
+  const el = await input.getInputElement();
+  const query = (el.value || '').trim();
+  if (!query) return alert("Введите поисковый запрос!");
+
+  const url = `https://www.googleapis.com/customsearch/v1?key=${apiKey}&cx=${cx}&q=${encodeURIComponent(query)}&num=10`;
+  try {
+    const resp = await fetch(url);
+    const data = await resp.json();
+
+    if (data.items && data.items.length > 0) {
+      lastResults = data.items; // запоминаем
+      results.textContent = JSON.stringify(lastResults, null, 2);
+      output.textContent = `Найдено ${lastResults.length} результатов.`;
+    } else {
+      results.textContent = "Нет результатов или ошибка.";
+      lastResults = [];
+    }
+  } catch (err) {
+    console.error(err);
+    results.textContent = "Ошибка запроса: " + err.message;
+  }
+});
+
+// --- Сохранение JSON ---
+saveBtn.addEventListener('click', () => {
+  if (!lastResults.length) {
+    alert("Нет данных для сохранения!");
+    return;
+  }
+
+  const blob = new Blob([JSON.stringify(lastResults, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "google_results.json";
+  a.click();
+
+  URL.revokeObjectURL(url);
+});
+</script>
+
+</body>
+</html>
